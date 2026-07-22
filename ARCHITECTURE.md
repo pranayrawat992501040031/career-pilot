@@ -24,79 +24,71 @@
 
 ## 🎯 High-Level Architecture
 
-```
-┌─────────────────────────────────────────────────────────────────────────────────┐
-│                              CLIENT LAYER                                        │
-│  ┌─────────────────────────────────────────────────────────────────────────┐   │
-│  │                         React 19 Frontend (Vite)                         │   │
-│  │  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐      │   │
-│  │  │  Auth    │ │ Dashboard│ │  Resume  │ │   Jobs   │ │Community │      │   │
-│  │  │  Context │ │   Page   │ │ Enhance  │ │  Tracker │ │  Module  │      │   │
-│  │  └──────────┘ └──────────┘ └──────────┘ └──────────┘ └──────────┘      │   │
-│  │                    │              │              │                       │   │
-│  │              ┌─────┴──────────────┴──────────────┴─────┐                │   │
-│  │              │         Socket.IO Client               │                │   │
-│  │              └────────────────────────────────────────┘                │   │
-│  └─────────────────────────────────────────────────────────────────────────┘   │
-└─────────────────────────────────────────────────────────────────────────────────┘
-                                      │
-                                      │ HTTPS / WSS
-                                      ▼
-┌─────────────────────────────────────────────────────────────────────────────────┐
-│                              API GATEWAY LAYER                                   │
-│  ┌─────────────────────────────────────────────────────────────────────────┐   │
-│  │                      Express.js + Socket.IO Server                       │   │
-│  │  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐      │   │
-│  │  │  CORS    │ │  Helmet  │ │   Rate   │ │   JWT    │ │  Error   │      │   │
-│  │  │Middleware│ │ Security │ │ Limiter  │ │  Auth    │ │ Handler  │      │   │
-│  │  └──────────┘ └──────────┘ └──────────┘ └──────────┘ └──────────┘      │   │
-│  └─────────────────────────────────────────────────────────────────────────┘   │
-└─────────────────────────────────────────────────────────────────────────────────┘
-                                      │
-                                      ▼
-┌─────────────────────────────────────────────────────────────────────────────────┐
-│                            SERVICE LAYER                                         │
-│  ┌───────────┐ ┌───────────┐ ┌───────────┐ ┌───────────┐ ┌───────────┐        │
-│  │  Resume   │ │    Job    │ │    Job    │ │ Community │ │   Mail    │        │
-│  │  Service  │ │  Fetcher  │ │   Alert   │ │  Service  │ │  Service  │        │
-│  └───────────┘ └───────────┘ └───────────┘ └───────────┘ └───────────┘        │
-│        │             │             │             │             │               │
-│        └─────────────┼─────────────┼─────────────┼─────────────┘               │
-│                      │             │             │                              │
-│                      ▼             ▼             ▼                              │
-│  ┌─────────────────────────────────────────────────────────────────────────┐   │
-│  │                        BullMQ Job Queue (Redis)                          │   │
-│  │  ┌──────────────────┐  ┌──────────────────┐  ┌──────────────────┐      │   │
-│  │  │  Alert Processing│  │   Email Queue    │  │   Cron Scheduler │      │   │
-│  │  └──────────────────┘  └──────────────────┘  └──────────────────┘      │   │
-│  └─────────────────────────────────────────────────────────────────────────┘   │
-└─────────────────────────────────────────────────────────────────────────────────┘
-                                      │
-                                      ▼
-┌─────────────────────────────────────────────────────────────────────────────────┐
-│                            DATA LAYER                                            │
-│  ┌─────────────────────┐  ┌─────────────────────┐  ┌─────────────────────┐     │
-│  │     MongoDB         │  │    Firebase         │  │      Redis          │     │
-│  │  ┌───────────────┐  │  │  ┌───────────────┐  │  │  ┌───────────────┐  │     │
-│  │  │   Resumes     │  │  │  │   Firestore   │  │  │  │  Job Queues   │  │     │
-│  │  │   Job Alerts  │  │  │  │   (Real-time) │  │  │  │  Rate Limits  │  │     │
-│  │  │   Tracked Jobs│  │  │  │   Storage     │  │  │  │  Sessions     │  │     │
-│  │  │   Notifications│ │  │  │   Auth        │  │  │  └───────────────┘  │     │
-│  │  └───────────────┘  │  │  └───────────────┘  │  └─────────────────────┘     │
-│  └─────────────────────┘  └─────────────────────┘                              │
-└─────────────────────────────────────────────────────────────────────────────────┘
-                                      │
-                                      ▼
-┌─────────────────────────────────────────────────────────────────────────────────┐
-│                          EXTERNAL SERVICES                                       │
-│  ┌─────────────────────┐  ┌─────────────────────┐  ┌─────────────────────┐     │
-│  │   Google Gemini     │  │     RapidAPI        │  │       SMTP          │     │
-│  │   (AI Enhancement)  │  │   (Job Search)      │  │   (Email Service)   │     │
-│  └─────────────────────┘  └─────────────────────┘  └─────────────────────┘     │
-└─────────────────────────────────────────────────────────────────────────────────┘
-```
+```mermaid
+flowchart TB
+    subgraph CLIENT["🖥️ CLIENT LAYER"]
+        subgraph FE["React 19 Frontend (Vite)"]
+            Auth[Auth Context]
+            Dash[Dashboard Page]
+            Resume[Resume Enhance]
+            Jobs[Jobs Tracker]
+            Community[Community Module]
+            Socket[Socket.IO Client]
+            Auth --- Socket
+            Dash --- Socket
+            Resume --- Socket
+            Jobs --- Socket
+            Community --- Socket
+        end
+    end
 
----
+    subgraph GATEWAY["🚪 API GATEWAY LAYER"]
+        subgraph EXPRESS["Express.js + Socket.IO Server"]
+            CORS[CORS Middleware]
+            Helmet[Helmet Security]
+            Rate[Rate Limiter]
+            JWT[JWT Auth]
+            ErrH[Error Handler]
+        end
+    end
+
+    subgraph SERVICE["⚙️ SERVICE LAYER"]
+        ResumeSvc[Resume Service]
+        JobFetcher[Job Fetcher]
+        JobAlert[Job Alert]
+        CommunitySvc[Community Service]
+        MailSvc[Mail Service]
+
+        subgraph QUEUE["BullMQ Job Queue (Redis)"]
+            AlertProc[Alert Processing]
+            EmailQ[Email Queue]
+            CronSched[Cron Scheduler]
+        end
+
+        ResumeSvc --> QUEUE
+        JobFetcher --> QUEUE
+        JobAlert --> QUEUE
+        CommunitySvc --> QUEUE
+        MailSvc --> QUEUE
+    end
+
+    subgraph DATA["🗄️ DATA LAYER"]
+        Mongo[("MongoDB<br/>Resumes, Job Alerts,<br/>Tracked Jobs, Notifications")]
+        Firebase[("Firebase<br/>Firestore, Storage, Auth")]
+        Redis[("Redis<br/>Job Queues, Rate Limits,<br/>Sessions")]
+    end
+
+    subgraph EXTERNAL["🌐 EXTERNAL SERVICES"]
+        Gemini[Google Gemini<br/>AI Enhancement]
+        RapidAPI[RapidAPI<br/>Job Search]
+        SMTP[SMTP<br/>Email Service]
+    end
+
+    CLIENT -->|HTTPS / WSS| GATEWAY
+    GATEWAY --> SERVICE
+    SERVICE --> DATA
+    DATA --> EXTERNAL
+```
 
 ## 🧩 System Components
 
@@ -150,209 +142,119 @@
 
 ### Resume Enhancement Flow
 
-```
-┌──────────┐     ┌──────────┐     ┌──────────┐     ┌──────────┐     ┌──────────┐
-│  User    │     │ Frontend │     │ Backend  │     │  Gemini  │     │ MongoDB  │
-│          │     │          │     │   API    │     │    AI    │     │          │
-└────┬─────┘     └────┬─────┘     └────┬─────┘     └────┬─────┘     └────┬─────┘
-     │                │                │                │                │
-     │ Upload PDF     │                │                │                │
-     │───────────────>│                │                │                │
-     │                │ POST /upload   │                │                │
-     │                │───────────────>│                │                │
-     │                │                │ Parse PDF      │                │
-     │                │                │──────┐         │                │
-     │                │                │      │         │                │
-     │                │                │<─────┘         │                │
-     │                │ Extracted Text │                │                │
-     │                │<───────────────│                │                │
-     │                │                │                │                │
-     │ Set Preferences│                │                │                │
-     │───────────────>│                │                │                │
-     │                │ POST /enhance  │                │                │
-     │                │───────────────>│                │                │
-     │                │                │ Generate       │                │
-     │                │                │───────────────>│                │
-     │                │                │                │                │
-     │                │                │ Enhanced Resume│                │
-     │                │                │<───────────────│                │
-     │                │                │                │                │
-     │                │                │ Save Resume    │                │
-     │                │                │───────────────────────────────>│
-     │                │                │                │                │
-     │                │ Enhanced Result│                │                │
-     │                │<───────────────│                │                │
-     │ Display Result │                │                │                │
-     │<───────────────│                │                │                │
-     │                │                │                │                │
+```mermaid
+sequenceDiagram
+    participant User
+    participant Frontend
+    participant Backend as Backend API
+    participant Gemini as Gemini AI
+    participant MongoDB
+
+    User->>Frontend: Upload PDF
+    Frontend->>Backend: POST /upload
+    Backend->>Backend: Parse PDF
+    Backend-->>Frontend: Extracted Text
+
+    User->>Frontend: Set Preferences
+    Frontend->>Backend: POST /enhance
+    Backend->>Gemini: Generate
+    Gemini-->>Backend: Enhanced Resume
+    Backend->>MongoDB: Save Resume
+    Backend-->>Frontend: Enhanced Result
+    Frontend-->>User: Display Result
 ```
 
 ### Job Alert Processing Flow
 
-```
-┌──────────────────────────────────────────────────────────────────────────────┐
-│                           JOB ALERT PIPELINE                                  │
-└──────────────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+    A["Cron Scheduler<br/>(Every 30 minutes)"]
+    B["Fetch Active Job Alerts"]
+    C["BullMQ Queue"]
+    D["Alert Worker"]
+    E["RapidAPI JSearch"]
+    F["Deduplication Check"]
+    G["Email Service"]
+    H["Socket.IO Notification"]
+    I["User Inbox"]
+    J["User Dashboard"]
 
-    ┌─────────────┐
-    │  node-cron  │ ──── Every 30 minutes ────┐
-    └─────────────┘                           │
-                                              ▼
-                                    ┌─────────────────┐
-                                    │  Fetch Active   │
-                                    │    Alerts       │
-                                    └────────┬────────┘
-                                             │
-                                             ▼
-                                    ┌─────────────────┐
-                                    │  Add to BullMQ  │
-                                    │     Queue       │
-                                    └────────┬────────┘
-                                             │
-                          ┌──────────────────┼──────────────────┐
-                          │                  │                  │
-                          ▼                  ▼                  ▼
-                    ┌───────────┐      ┌───────────┐      ┌───────────┐
-                    │  Worker 1 │      │  Worker 2 │      │  Worker N │
-                    │ Process   │      │ Process   │      │ Process   │
-                    │  Alert    │      │  Alert    │      │  Alert    │
-                    └─────┬─────┘      └─────┬─────┘      └─────┬─────┘
-                          │                  │                  │
-                          ▼                  ▼                  ▼
-                    ┌─────────────────────────────────────────────────┐
-                    │              RapidAPI JSearch                    │
-                    │         (Rate Limited: 5 req/sec)               │
-                    └──────────────────────┬──────────────────────────┘
-                                           │
-                                           ▼
-                    ┌─────────────────────────────────────────────────┐
-                    │            Deduplication Check                  │
-                    │     (Compare with NotificationLog)              │
-                    └──────────────────────┬──────────────────────────┘
-                                           │
-                          ┌────────────────┴────────────────┐
-                          │                                 │
-                          ▼                                 ▼
-                    ┌───────────┐                    ┌───────────┐
-                    │   Email   │                    │  Socket   │
-                    │  Service  │                    │   Emit    │
-                    │(Nodemailer)│                   │ (Real-time)│
-                    └─────┬─────┘                    └─────┬─────┘
-                          │                                 │
-                          ▼                                 ▼
-                    ┌───────────┐                    ┌───────────┐
-                    │   User    │                    │   User    │
-                    │   Inbox   │                    │    App    │
-                    └───────────┘                    └───────────┘
+    A --> B
+    B --> C
+    C --> D
+    D --> E
+    E --> F
+    F --> G
+    F --> H
+    G --> I
+    H --> J
 ```
 
 ### Real-time Community Flow
 
-```
-┌──────────────────────────────────────────────────────────────────────────────┐
-│                         REAL-TIME MESSAGING FLOW                              │
-└──────────────────────────────────────────────────────────────────────────────┘
+```mermaid
+sequenceDiagram
+    participant User
+    participant Frontend
+    participant Backend
+    participant Clerk
 
-  User A                    Server                    User B
-    │                         │                         │
-    │ socket.connect()        │                         │
-    │────────────────────────>│                         │
-    │                         │ Verify JWT              │
-    │                         │──────┐                  │
-    │                         │      │                  │
-    │                         │<─────┘                  │
-    │                         │                         │
-    │ join('channel:general') │                         │
-    │────────────────────────>│                         │
-    │                         │                         │
-    │                         │ socket.connect()        │
-    │                         │<────────────────────────│
-    │                         │                         │
-    │                         │ join('channel:general') │
-    │                         │<────────────────────────│
-    │                         │                         │
-    │ send_message            │                         │
-    │ {content: "Hello!"}     │                         │
-    │────────────────────────>│                         │
-    │                         │                         │
-    │                         │ Save to Firestore       │
-    │                         │──────┐                  │
-    │                         │      │                  │
-    │                         │<─────┘                  │
-    │                         │                         │
-    │                         │ broadcast to room       │
-    │                         │────────────────────────>│
-    │                         │                         │
-    │ message_received        │                         │
-    │<────────────────────────│                         │
-    │                         │                         │
+    User->>Frontend: Click Sign In
+    Frontend->>Clerk: Authenticate User
+    Clerk-->>Frontend: JWT Token
+    Frontend->>Backend: API Request + JWT
+    Backend->>Backend: Verify JWT
+    Backend-->>Frontend: Authorized Response
+    Frontend-->>User: Access Protected Features
 ```
-
 ---
 
 ## 🤖 AI/ML Pipeline
 
 ### Resume Enhancement Architecture
 
-```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                        AI/ML ENHANCEMENT PIPELINE                            │
-└─────────────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+    subgraph INPUT["📥 Input Stage"]
+        PDF["PDF Resume"]
+        Role["Job Role Preferences"]
+        Skills["Skills & Experience"]
+        Custom["Custom Instructions"]
+    end
 
-┌─────────────────┐
-│   Input Stage   │
-│                 │
-│ ┌─────────────┐ │      ┌─────────────────────────────────────────────────┐
-│ │ PDF Resume  │─┼─────>│                TEXT EXTRACTION                  │
-│ └─────────────┘ │      │                                                 │
-│                 │      │  pdf-parse library extracts:                    │
-│ ┌─────────────┐ │      │  • Raw text content                             │
-│ │ Job Role    │─┼──┐   │  • Page count                                   │
-│ │ Preferences │ │  │   │  • Document metadata                            │
-│ └─────────────┘ │  │   └────────────────────┬────────────────────────────┘
-│                 │  │                        │
-│ ┌─────────────┐ │  │                        ▼
-│ │ Skills &    │─┼──┤   ┌─────────────────────────────────────────────────┐
-│ │ Experience  │ │  │   │              PROMPT ENGINEERING                 │
-│ └─────────────┘ │  │   │                                                 │
-│                 │  │   │  Build structured prompt with:                  │
-│ ┌─────────────┐ │  │   │  • Target job role                              │
-│ │ Custom      │─┼──┘   │  • Years of experience                          │
-│ │Instructions │ │      │  • Key skills to highlight                      │
-│ └─────────────┘ │      │  • Industry context                             │
-└─────────────────┘      │  • Harvard template format rules                │
-                         │  • ATS optimization guidelines                  │
-                         └────────────────────┬────────────────────────────┘
-                                              │
-                                              ▼
-                         ┌─────────────────────────────────────────────────┐
-                         │              GOOGLE GEMINI 2.5                  │
-                         │                                                 │
-                         │  Model: gemini-2.5-flash                        │
-                         │                                                 │
-                         │  Capabilities:                                  │
-                         │  • Content restructuring                        │
-                         │  • Action verb enhancement                      │
-                         │  • Quantification suggestions                   │
-                         │  • ATS keyword optimization                     │
-                         │  • Professional summary generation              │
-                         └────────────────────┬────────────────────────────┘
-                                              │
-                                              ▼
-                         ┌─────────────────────────────────────────────────┐
-                         │              OUTPUT PROCESSING                  │
-                         │                                                 │
-                         │  ┌──────────────┐  ┌──────────────┐            │
-                         │  │   Enhanced   │  │     ATS      │            │
-                         │  │   Resume     │  │    Score     │            │
-                         │  │  (Markdown)  │  │   Analysis   │            │
-                         │  └──────────────┘  └──────────────┘            │
-                         │                                                 │
-                         │  ┌──────────────┐  ┌──────────────┐            │
-                         │  │ Improvement  │  │ Professional │            │
-                         │  │ Suggestions  │  │   Summary    │            │
-                         │  └──────────────┘  └──────────────┘            │
-                         └─────────────────────────────────────────────────┘
+    PDF --> Extract
+
+    subgraph Extract["TEXT EXTRACTION"]
+        direction TB
+        ExtractDesc["pdf-parse library extracts:<br/>• Raw text content<br/>• Page count<br/>• Document metadata"]
+    end
+
+    Extract --> Prompt
+    Role --> Prompt
+    Skills --> Prompt
+    Custom --> Prompt
+
+    subgraph Prompt["PROMPT ENGINEERING"]
+        direction TB
+        PromptDesc["Build structured prompt with:<br/>• Target job role<br/>• Years of experience<br/>• Key skills to highlight<br/>• Industry context<br/>• Harvard template format rules<br/>• ATS optimization guidelines"]
+    end
+
+    Prompt --> Gemini
+
+    subgraph Gemini["GOOGLE GEMINI 2.5"]
+        direction TB
+        GeminiDesc["Model: gemini-2.5-flash<br/><br/>Capabilities:<br/>• Content restructuring<br/>• Action verb enhancement<br/>• Quantification suggestions<br/>• ATS keyword optimization<br/>• Professional summary generation"]
+    end
+
+    Gemini --> Output
+
+    subgraph Output["OUTPUT PROCESSING"]
+        direction LR
+        EnhancedResume["Enhanced Resume<br/>(Markdown)"]
+        ATSScore["ATS Score<br/>Analysis"]
+        Suggestions["Improvement<br/>Suggestions"]
+        Summary["Professional<br/>Summary"]
+    end
 ```
 
 ### AI Endpoints
@@ -549,159 +451,175 @@
 
 ### Entity Relationship Diagram
 
-```
-┌─────────────────┐       ┌─────────────────┐       ┌─────────────────┐
-│      User       │       │     Resume      │       │   TrackedJob    │
-│    (Firebase)   │       │   (MongoDB)     │       │   (MongoDB)     │
-├─────────────────┤       ├─────────────────┤       ├─────────────────┤
-│ uid (PK)        │──┐    │ _id (PK)        │       │ _id (PK)        │
-│ email           │  │    │ userId (FK)     │◄──────│ userId (FK)     │
-│ displayName     │  │    │ originalText    │       │ jobId           │
-│ photoURL        │  │    │ enhancedText    │       │ title           │
-└─────────────────┘  │    │ jobRole         │       │ company         │
-                     │    │ preferences     │       │ status          │
-                     │    │ title           │       │ notes[]         │
-                     │    └─────────────────┘       └─────────────────┘
-                     │
-                     │    ┌─────────────────┐       ┌─────────────────┐
-                     │    │    JobAlert     │       │ NotificationLog │
-                     │    │   (MongoDB)     │       │   (MongoDB)     │
-                     │    ├─────────────────┤       ├─────────────────┤
-                     └───>│ _id (PK)        │◄──────│ alertId (FK)    │
-                          │ userId (FK)     │       │ _id (PK)        │
-                          │ userEmail       │       │ userId (FK)     │
-                          │ keywords[]      │       │ jobListingId    │
-                          │ location        │       │ type            │
-                          │ employmentType[]│       │ status          │
-                          │ isActive        │       │ sentAt          │
-                          └─────────────────┘       └─────────────────┘
-```
+```mermaid
+flowchart TD
 
+    User["👤 USER
+    ---------------------
+    PK: uid
+    email
+    displayName
+    photoURL"]
+
+    Resume["📄 RESUME
+    ---------------------
+    PK: _id
+    FK: userId
+    originalText
+    enhancedText
+    jobRole
+    preferences
+    title"]
+
+    TrackedJob["💼 TRACKED JOB
+    ---------------------
+    PK: _id
+    FK: userId
+    jobId
+    title
+    company
+    status
+    notes[]"]
+
+    JobAlert["🔔 JOB ALERT
+    ---------------------
+    PK: _id
+    FK: userId
+    userEmail
+    keywords[]
+    location
+    employmentType[]
+    isActive"]
+
+    Notification["📧 NOTIFICATION LOG
+    ---------------------
+    PK: _id
+    FK: alertId
+    FK: userId
+    jobListingId
+    type
+    status
+    sentAt"]
+
+    User -->|owns| Resume
+    User -->|creates| JobAlert
+    User -->|tracks| TrackedJob
+    JobAlert -->|generates| Notification
+```
 ---
 
 ## 🔌 API Architecture
 
 ### RESTful Design Principles
 
-```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                           API DESIGN PATTERNS                                │
-└─────────────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TB
+    REST["RESTful API Design Principles"]
 
-HTTP Methods:
-┌──────────┬────────────────────────────────────────────────────────────────┐
-│  Method  │  Purpose                                                        │
-├──────────┼────────────────────────────────────────────────────────────────┤
-│  GET     │  Retrieve resource(s) - Safe, Idempotent                       │
-│  POST    │  Create new resource - Not Idempotent                          │
-│  PUT     │  Update entire resource - Idempotent                           │
-│  PATCH   │  Partial update - Idempotent                                   │
-│  DELETE  │  Remove resource - Idempotent                                  │
-└──────────┴────────────────────────────────────────────────────────────────┘
+    %% HTTP Methods
+    subgraph METHODS["HTTP Methods"]
+        GET["GET<br/>Retrieve resources<br/>Safe • Idempotent"]
+        POST["POST<br/>Create resource<br/>Not Idempotent"]
+        PUT["PUT<br/>Replace resource<br/>Idempotent"]
+        PATCH["PATCH<br/>Partial update<br/>Idempotent"]
+        DELETE["DELETE<br/>Remove resource<br/>Idempotent"]
+    end
 
-URL Structure:
-┌────────────────────────────────────────────────────────────────────────────┐
-│  /api/{resource}              - Collection (GET all, POST new)             │
-│  /api/{resource}/{id}         - Single item (GET, PUT, DELETE)             │
-│  /api/{resource}/{id}/{sub}   - Sub-resource                               │
-│  /api/{resource}?key=value    - Filtered collection                        │
-└────────────────────────────────────────────────────────────────────────────┘
+    %% URL Structure
+    subgraph URLS["URL Structure"]
+        U1["/api/{resource}<br/>Collection<br/>GET • POST"]
+        U2["/api/{resource}/{id}<br/>Single Resource<br/>GET • PUT • DELETE"]
+        U3["/api/{resource}/{id}/{sub}<br/>Sub-resource"]
+        U4["/api/{resource}?key=value<br/>Filtered Collection"]
+    end
 
-Response Format:
-┌────────────────────────────────────────────────────────────────────────────┐
-│  {                                                                          │
-│    "success": true,                                                         │
-│    "data": { ... },           // Resource data                              │
-│    "message": "...",          // Human-readable message                     │
-│    "count": 10,               // For collections                            │
-│    "pagination": { ... }      // If paginated                               │
-│  }                                                                          │
-│                                                                             │
-│  Error Response:                                                            │
-│  {                                                                          │
-│    "success": false,                                                        │
-│    "error": "Error message",                                                │
-│    "code": "ERROR_CODE",                                                    │
-│    "details": { ... }                                                       │
-│  }                                                                          │
-└────────────────────────────────────────────────────────────────────────────┘
+    %% Response Format
+    subgraph RESPONSE["Response Format"]
+        SUCCESS["✅ Success Response<br/><br/>success: true<br/>data: {...}<br/>message: '...'<br/>count: 10<br/>pagination: {...}"]
+
+        ERROR["❌ Error Response<br/><br/>success: false<br/>error: 'Error message'<br/>code: ERROR_CODE<br/>details: {...}"]
+    end
+
+    REST --> METHODS
+    REST --> URLS
+    REST --> RESPONSE
 ```
 
 ### API Routes Organization
 
-```
-/api
-├── /auth
-│   ├── POST   /verify          # Verify Firebase token
-│   └── GET    /profile         # Get user profile
-│
-├── /upload
-│   ├── POST   /                # Upload PDF resume
-│   └── POST   /extract-text    # Extract text only
-│
-├── /resumes
-│   ├── GET    /                # List user resumes
-│   ├── POST   /                # Create resume
-│   ├── GET    /:id             # Get single resume
-│   ├── PUT    /:id             # Update resume
-│   ├── DELETE /:id             # Delete resume
-│   └── GET    /:id/download    # Download as PDF
-│
-├── /enhance
-│   ├── POST   /                # Full enhancement
-│   ├── POST   /summary         # Generate summary
-│   ├── POST   /suggestions     # Get suggestions
-│   └── POST   /ats-analysis    # ATS score
-│
-├── /fetchjobs
-│   └── GET    /                # Search jobs
-│
-├── /job-alerts
-│   ├── GET    /                # List alerts
-│   ├── POST   /                # Create alert
-│   ├── GET    /stats/summary   # Alert statistics
-│   ├── GET    /:id             # Get single alert
-│   ├── PUT    /:id             # Update alert
-│   └── DELETE /:id             # Delete alert
-│
-├── /job-tracker
-│   ├── GET    /                # List tracked jobs
-│   ├── POST   /                # Track new job
-│   ├── GET    /stats           # Tracking statistics
-│   ├── PUT    /:id             # Update status
-│   └── DELETE /:id             # Remove tracking
-│
-├── /community
-│   ├── /channels
-│   │   ├── GET    /            # List channels
-│   │   ├── POST   /            # Create channel
-│   │   ├── GET    /:id         # Get channel
-│   │   ├── POST   /:id/join    # Join channel
-│   │   ├── POST   /:id/leave   # Leave channel
-│   │   └── GET    /:id/messages # Channel messages
-│   │
-│   ├── /posts
-│   │   ├── GET    /            # List posts
-│   │   ├── POST   /            # Create post
-│   │   ├── GET    /:id         # Get post
-│   │   ├── PUT    /:id         # Update post
-│   │   ├── DELETE /:id         # Delete post
-│   │   ├── POST   /:id/like    # Toggle like
-│   │   ├── GET    /:id/comments # Get comments
-│   │   └── POST   /:id/comments # Add comment
-│   │
-│   ├── /conversations
-│   │   ├── GET    /            # List DMs
-│   │   └── GET    /:id/messages # DM messages
-│   │
-│   └── GET /online-users       # Online users
-│
-└── /admin
-    ├── POST   /sync-to-firebase  # Sync data
-    ├── POST   /save-my-profile   # Save profile
-    └── GET    /stats             # System stats
-```
+```mermaid
+mindmap
+  root((/api))
+    auth
+      "POST /verify"
+      "GET /profile"
 
+    upload
+      "POST /"
+      "POST /extract-text"
+
+    resumes
+      "GET /"
+      "POST /"
+      "GET /:id"
+      "PUT /:id"
+      "DELETE /:id"
+      "GET /:id/download"
+
+    enhance
+      "POST /"
+      "POST /summary"
+      "POST /suggestions"
+      "POST /ats-analysis"
+
+    fetchjobs
+      "GET /"
+
+    job-alerts
+      "GET /"
+      "POST /"
+      "GET /stats/summary"
+      "GET /:id"
+      "PUT /:id"
+      "DELETE /:id"
+
+    job-tracker
+      "GET /"
+      "POST /"
+      "GET /stats"
+      "PUT /:id"
+      "DELETE /:id"
+
+    community
+      channels
+        "GET /"
+        "POST /"
+        "GET /:id"
+        "POST /:id/join"
+        "POST /:id/leave"
+        "GET /:id/messages"
+
+      posts
+        "GET /"
+        "POST /"
+        "GET /:id"
+        "PUT /:id"
+        "DELETE /:id"
+        "POST /:id/like"
+        "GET /:id/comments"
+        "POST /:id/comments"
+
+      conversations
+        "GET /"
+        "GET /:id/messages"
+
+      "GET /online-users"
+
+    admin
+      "POST /sync-to-firebase"
+      "POST /save-my-profile"
+      "GET /stats"
+```
 > 📚 **Complete API Reference: [API_DOCS/README.md](./API_DOCS/README.md)**
 
 ---
@@ -710,56 +628,26 @@ Response Format:
 
 ### Authentication Flow
 
-```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                        AUTHENTICATION ARCHITECTURE                           │
-└─────────────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+    FBAuth["Firebase Auth Server"]
 
-                              ┌─────────────────┐
-                              │   Firebase      │
-                              │   Auth Server   │
-                              └────────┬────────┘
-                                       │
-         ┌─────────────────────────────┼─────────────────────────────┐
-         │                             │                             │
-         ▼                             ▼                             ▼
-  ┌─────────────┐             ┌─────────────┐             ┌─────────────┐
-  │   Email/    │             │   Google    │             │   Social    │
-  │  Password   │             │   OAuth     │             │   Login     │
-  └──────┬──────┘             └──────┬──────┘             └──────┬──────┘
-         │                           │                           │
-         └───────────────────────────┼───────────────────────────┘
-                                     │
-                                     ▼
-                           ┌─────────────────┐
-                           │   ID Token      │
-                           │   (JWT)         │
-                           └────────┬────────┘
-                                    │
-                    ┌───────────────┴───────────────┐
-                    │                               │
-                    ▼                               ▼
-          ┌─────────────────┐             ┌─────────────────┐
-          │   REST API      │             │   Socket.IO     │
-          │   Requests      │             │   Connection    │
-          └────────┬────────┘             └────────┬────────┘
-                   │                               │
-                   │  Authorization: Bearer <token>│  auth: { token }
-                   │                               │
-                   ▼                               ▼
-          ┌─────────────────┐             ┌─────────────────┐
-          │   verifyToken   │             │  socketAuth     │
-          │   Middleware    │             │  Middleware     │
-          └────────┬────────┘             └────────┬────────┘
-                   │                               │
-                   │  Firebase Admin SDK           │
-                   │  admin.auth().verifyIdToken() │
-                   │                               │
-                   ▼                               ▼
-          ┌─────────────────┐             ┌─────────────────┐
-          │   Decoded User  │             │   Decoded User  │
-          │   req.user      │             │   socket.user   │
-          └─────────────────┘             └─────────────────┘
+    FBAuth --> EmailPwd["Email / Password"]
+    FBAuth --> GoogleOAuth["Google OAuth"]
+    FBAuth --> SocialLogin["Social Login"]
+
+    EmailPwd --> IDToken["ID Token (JWT)"]
+    GoogleOAuth --> IDToken
+    SocialLogin --> IDToken
+
+    IDToken --> REST["REST API Requests<br/>Authorization: Bearer token"]
+    IDToken --> SocketConn["Socket.IO Connection<br/>auth: token"]
+
+    REST --> VerifyMW["verifyToken Middleware"]
+    SocketConn --> SocketMW["socketAuth Middleware"]
+
+    VerifyMW -->|Firebase Admin SDK<br/>verifyIdToken| DecodedReq["Decoded User<br/>req.user"]
+    SocketMW -->|Firebase Admin SDK<br/>verifyIdToken| DecodedSocket["Decoded User<br/>socket.user"]
 ```
 
 ### Security Layers
@@ -777,13 +665,14 @@ Response Format:
 
 ### Security Middleware Stack
 
-```javascript
-// Applied in order:
-app.use(helmet());           // Security headers
-app.use(cors({...}));        // CORS policy
-app.use(rateLimit({...}));   // Rate limiting
-app.use(express.json());     // Body parsing with limits
-router.use(verifyToken);     // Auth verification
+```mermaid
+flowchart LR
+    Request[Incoming Request] --> Helmet[helmet<br/>Security Headers]
+    Helmet --> CORS[cors<br/>CORS Policy]
+    CORS --> RateLimit[rateLimit<br/>Rate Limiting]
+    RateLimit --> BodyParse[express.json<br/>Body Parsing]
+    BodyParse --> VerifyToken[verifyToken<br/>Auth Verification]
+    VerifyToken --> Route[Route Handler]
 ```
 
 ### Firebase Security Rules
@@ -830,80 +719,48 @@ service cloud.firestore {
 
 ### Production Environment
 
-```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                         DEPLOYMENT ARCHITECTURE                              │
-└─────────────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+    CDN[CloudFlare CDN] --> LB["Load Balancer<br/>(Nginx / Cloud LB)"]
 
-                              ┌─────────────────┐
-                              │    CloudFlare   │
-                              │       CDN       │
-                              └────────┬────────┘
-                                       │
-                                       ▼
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                              LOAD BALANCER                                   │
-│                           (Nginx / Cloud LB)                                 │
-└─────────────────────────────────────────────────────────────────────────────┘
-                    │                                    │
-                    ▼                                    ▼
-    ┌───────────────────────────┐        ┌───────────────────────────┐
-    │     FRONTEND (Vercel)     │        │    BACKEND (Railway)      │
-    │                           │        │                           │
-    │  ┌─────────────────────┐  │        │  ┌─────────────────────┐  │
-    │  │   Static Assets    │  │        │  │   Express Server    │  │
-    │  │   (React Build)    │  │        │  │   (Node.js 18+)     │  │
-    │  └─────────────────────┘  │        │  └─────────────────────┘  │
-    │                           │        │                           │
-    │  ┌─────────────────────┐  │        │  ┌─────────────────────┐  │
-    │  │   Edge Functions   │  │        │  │   Socket.IO         │  │
-    │  │   (Middleware)     │  │        │  │   (WebSocket)       │  │
-    │  └─────────────────────┘  │        │  └─────────────────────┘  │
-    └───────────────────────────┘        └─────────────┬─────────────┘
-                                                       │
-                    ┌──────────────────────────────────┼───────────────┐
-                    │                                  │               │
-                    ▼                                  ▼               ▼
-    ┌───────────────────────┐      ┌───────────────────────┐    ┌───────────┐
-    │   MongoDB Atlas       │      │   Firebase            │    │   Redis   │
-    │                       │      │                       │    │ (Upstash) │
-    │  • Resumes           │      │  • Authentication     │    │           │
-    │  • Job Alerts        │      │  • Firestore          │    │  • Queue  │
-    │  • Tracked Jobs      │      │  • Storage            │    │  • Cache  │
-    │  • Notifications     │      │  • Real-time          │    │           │
-    └───────────────────────┘      └───────────────────────┘    └───────────┘
+    LB --> FE["FRONTEND (Vercel)"]
+    LB --> BE["BACKEND (Railway)"]
+
+    subgraph FE_DETAIL[" "]
+        FEAssets[Static Assets<br/>React Build]
+        FEEdge[Edge Functions<br/>Middleware]
+    end
+    FE --- FE_DETAIL
+
+    subgraph BE_DETAIL[" "]
+        BEExpress[Express Server<br/>Node.js 18+]
+        BESocket[Socket.IO<br/>WebSocket]
+    end
+    BE --- BE_DETAIL
+
+    BE --> MongoAtlas[("MongoDB Atlas<br/>Resumes, Job Alerts,<br/>Tracked Jobs, Notifications")]
+    BE --> FirebaseCloud[("Firebase<br/>Auth, Firestore,<br/>Storage, Real-time")]
+    BE --> RedisUpstash[("Redis (Upstash)<br/>Queue, Cache")]
 ```
 
 ### CI/CD Pipeline
 
-```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                            CI/CD PIPELINE                                    │
-└─────────────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart LR
+    Push[Code Push] --> Test["GitHub Actions<br/>(Test)"]
+    Test --> Build["GitHub Actions<br/>(Build)"]
+    Build --> Deploy[Deploy Target]
 
-  ┌──────────┐     ┌──────────┐     ┌──────────┐     ┌──────────┐
-  │   Code   │     │  GitHub  │     │  GitHub  │     │ Deploy   │
-  │   Push   │────>│  Actions │────>│  Actions │────>│  Target  │
-  └──────────┘     │  (Test)  │     │  (Build) │     └──────────┘
-                   └──────────┘     └──────────┘
-                        │                │
-                        ▼                ▼
-                   ┌──────────┐     ┌──────────┐
-                   │  Lint    │     │  Build   │
-                   │  Test    │     │  Bundle  │
-                   │  Audit   │     │  Optimize│
-                   └──────────┘     └──────────┘
+    Test --> Lint[Lint]
+    Test --> UnitTest[Test]
+    Test --> Audit[Audit]
 
+    Build --> BuildStep[Build]
+    Build --> Bundle[Bundle]
+    Build --> Optimize[Optimize]
 
-Pipeline Stages:
-┌────────┬───────────────────────────────────────────────────────────────────┐
-│ Stage  │ Actions                                                           │
-├────────┼───────────────────────────────────────────────────────────────────┤
-│ Test   │ npm run lint, npm run test, npm audit                            │
-│ Build  │ npm run build, Docker image build                                │
-│ Deploy │ Push to Vercel (frontend), Railway (backend)                     │
-│ Post   │ Smoke tests, Health checks, Notifications                        │
-└────────┴───────────────────────────────────────────────────────────────────┘
+    Deploy --> Vercel[Vercel<br/>Frontend]
+    Deploy --> Railway[Railway<br/>Backend]
 ```
 
 ### Environment Configuration
@@ -930,40 +787,17 @@ Pipeline Stages:
 
 ### Horizontal Scaling Strategy
 
-```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                       HORIZONTAL SCALING ARCHITECTURE                        │
-└─────────────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+    LB["Load Balancer<br/>(Round Robin)"]
 
-                              ┌─────────────────┐
-                              │  Load Balancer  │
-                              │  (Round Robin)  │
-                              └────────┬────────┘
-                                       │
-         ┌─────────────────────────────┼─────────────────────────────┐
-         │                             │                             │
-         ▼                             ▼                             ▼
-┌─────────────────┐         ┌─────────────────┐         ┌─────────────────┐
-│   API Server    │         │   API Server    │         │   API Server    │
-│   Instance 1    │         │   Instance 2    │         │   Instance N    │
-│                 │         │                 │         │                 │
-│ ┌─────────────┐ │         │ ┌─────────────┐ │         │ ┌─────────────┐ │
-│ │   Express   │ │         │ │   Express   │ │         │ │   Express   │ │
-│ │   Server    │ │         │ │   Server    │ │         │ │   Server    │ │
-│ └─────────────┘ │         │ └─────────────┘ │         │ └─────────────┘ │
-│ ┌─────────────┐ │         │ ┌─────────────┐ │         │ ┌─────────────┐ │
-│ │  Socket.IO  │ │         │ │  Socket.IO  │ │         │ │  Socket.IO  │ │
-│ │   Adapter   │ │         │ │   Adapter   │ │         │ │   Adapter   │ │
-│ └──────┬──────┘ │         │ └──────┬──────┘ │         │ └──────┬──────┘ │
-└────────┼────────┘         └────────┼────────┘         └────────┼────────┘
-         │                           │                           │
-         └───────────────────────────┼───────────────────────────┘
-                                     │
-                              ┌──────┴──────┐
-                              │   Redis     │
-                              │   Pub/Sub   │
-                              │   Adapter   │
-                              └─────────────┘
+    LB --> S1["API Server Instance 1<br/>Express + Socket.IO Adapter"]
+    LB --> S2["API Server Instance 2<br/>Express + Socket.IO Adapter"]
+    LB --> SN["API Server Instance N<br/>Express + Socket.IO Adapter"]
+
+    S1 --> RedisPubSub[("Redis Pub/Sub Adapter")]
+    S2 --> RedisPubSub
+    SN --> RedisPubSub
 ```
 
 ### Scaling Components
@@ -979,83 +813,60 @@ Pipeline Stages:
 
 ### Performance Optimizations
 
-```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                      PERFORMANCE OPTIMIZATION LAYERS                         │
-└─────────────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+    subgraph L1["1. Caching Strategy"]
+        ClientCache["Client Cache (Browser)<br/>Static assets, Service worker"]
+        CDNCache["CDN Cache (Edge)<br/>API responses, Images/PDF"]
+        RedisCache["Redis Cache (Application)<br/>Session data, User prefs"]
+        DBCache["DB Query Cache (MongoDB)<br/>Frequent aggregations"]
+    end
 
-1. CACHING STRATEGY
-   ┌──────────────────────────────────────────────────────────────────────┐
-   │  Client Cache   │  CDN Cache     │  Redis Cache   │  DB Query Cache │
-   │  (Browser)      │  (Edge)        │  (Application) │  (MongoDB)      │
-   │                 │                │                │                 │
-   │  Static assets  │  API responses │  Session data  │  Frequent       │
-   │  Service worker │  Images/PDF    │  User prefs    │  aggregations   │
-   └──────────────────────────────────────────────────────────────────────┘
+    subgraph L2["2. Database Optimization"]
+        Idx[Compound indexes]
+        Proj[Field projection]
+        Agg[Aggregation pipelines]
+        Pool[Connection pooling]
+        Replica[Read replicas]
+    end
 
-2. DATABASE OPTIMIZATION
-   ┌──────────────────────────────────────────────────────────────────────┐
-   │  • Compound indexes on frequently queried fields                     │
-   │  • Projection to return only needed fields                          │
-   │  • Aggregation pipelines for statistics                             │
-   │  • Connection pooling                                               │
-   │  • Read replicas for read-heavy operations                          │
-   └──────────────────────────────────────────────────────────────────────┘
+    subgraph L3["3. Queue Optimization"]
+        RateAPI[Rate limiting external APIs]
+        Batch[Batch processing]
+        Priority[Priority queues]
+        DeadLetter[Dead letter queue]
+        Backoff[Exponential backoff]
+    end
 
-3. QUEUE OPTIMIZATION
-   ┌──────────────────────────────────────────────────────────────────────┐
-   │  • Rate limiting for external APIs (5 requests/second)              │
-   │  • Batch processing for job alerts                                  │
-   │  • Priority queues for urgent notifications                         │
-   │  • Dead letter queue for failed jobs                                │
-   │  • Exponential backoff on failures                                  │
-   └──────────────────────────────────────────────────────────────────────┘
+    subgraph L4["4. Frontend Optimization"]
+        CodeSplit[Code splitting - React.lazy]
+        TreeShake[Tree shaking - Vite]
+        ImgOpt[Image optimization]
+        VirtualScroll[Virtual scrolling]
+        Optimistic[Optimistic UI updates]
+    end
 
-4. FRONTEND OPTIMIZATION
-   ┌──────────────────────────────────────────────────────────────────────┐
-   │  • Code splitting with React.lazy                                   │
-   │  • Tree shaking with Vite                                           │
-   │  • Image optimization                                               │
-   │  • Virtual scrolling for large lists                                │
-   │  • Optimistic UI updates                                            │
-   └──────────────────────────────────────────────────────────────────────┘
+    L1 --> L2 --> L3 --> L4
 ```
 
 ### Monitoring & Observability
 
-```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                         MONITORING STACK                                     │
-└─────────────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+    Metrics["METRICS & LOGS"]
 
-                    ┌─────────────────────────────────┐
-                    │         METRICS & LOGS          │
-                    └─────────────────────────────────┘
-                                   │
-       ┌───────────────────────────┼───────────────────────────┐
-       │                           │                           │
-       ▼                           ▼                           ▼
-┌─────────────┐           ┌─────────────┐           ┌─────────────┐
-│  Application│           │   System    │           │   Custom    │
-│   Logs      │           │   Metrics   │           │   Metrics   │
-│             │           │             │           │             │
-│ • Errors    │           │ • CPU       │           │ • API       │
-│ • Requests  │           │ • Memory    │           │   latency   │
-│ • Auth      │           │ • Disk      │           │ • Queue     │
-│ • Jobs      │           │ • Network   │           │   depth     │
-└──────┬──────┘           └──────┬──────┘           └──────┬──────┘
-       │                         │                         │
-       └─────────────────────────┴─────────────────────────┘
-                                 │
-                                 ▼
-                    ┌─────────────────────────────────┐
-                    │         ALERTING RULES          │
-                    │                                 │
-                    │  • Error rate > 1%             │
-                    │  • Response time > 2s          │
-                    │  • Queue depth > 1000          │
-                    │  • Memory usage > 80%          │
-                    └─────────────────────────────────┘
+    Metrics --> AppLogs["Application Logs<br/>• Errors • Requests<br/>• Auth • Jobs"]
+    Metrics --> SysMetrics["System Metrics<br/>• CPU • Memory<br/>• Disk • Network"]
+    Metrics --> CustomMetrics["Custom Metrics<br/>• API latency<br/>• Queue depth"]
+
+    AppLogs --> Alerting["ALERTING RULES"]
+    SysMetrics --> Alerting
+    CustomMetrics --> Alerting
+
+    Alerting --> A1["Error rate > 1%"]
+    Alerting --> A2["Response time > 2s"]
+    Alerting --> A3["Queue depth > 1000"]
+    Alerting --> A4["Memory usage > 80%"]
 ```
 
 ---
